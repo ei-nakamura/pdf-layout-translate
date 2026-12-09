@@ -1,0 +1,299 @@
+{
+ "blocks": [
+  {
+   "id": 1,
+   "action": "keep",
+   "text": ""
+  },
+  {
+   "id": 2,
+   "action": "translate",
+   "text": "効果的なプロンプトを設計する"
+  },
+  {
+   "id": 3,
+   "action": "translate",
+   "text": "5ステップのプロンプトフレームワークに沿って、AIを使い始めましょう。"
+  },
+  {
+   "id": 4,
+   "action": "translate",
+   "text": "タスク"
+  },
+  {
+   "id": 5,
+   "action": "translate",
+   "text": "コンテキスト"
+  },
+  {
+   "id": 6,
+   "action": "translate",
+   "text": "参考情報"
+  },
+  {
+   "id": 7,
+   "action": "translate",
+   "text": "生成AIツールに手伝ってほしいことを明確に伝え、ペルソナと出力形式を指定します。"
+  },
+  {
+   "id": 8,
+   "action": "translate",
+   "text": "生成AIツールがあなたの意図を理解できるよう、必要な情報をすべて伝えます。"
+  },
+  {
+   "id": 9,
+   "action": "translate",
+   "text": "可能であれば、生成AIツールが出力を作る際に参考にできる例を示します。"
+  },
+  {
+   "id": 10,
+   "action": "translate",
+   "text": "評価"
+  },
+  {
+   "id": 11,
+   "action": "translate",
+   "text": "反復"
+  },
+  {
+   "id": 12,
+   "action": "translate",
+   "text": "フレームワークの覚え方："
+  },
+  {
+   "id": 13,
+   "action": "translate",
+   "text": "出力が役に立つかどうかを見極めます。"
+  },
+  {
+   "id": 14,
+   "action": "translate",
+   "text": "出力が役に立たない場合は、必要なことを明確にしながら、納得のいく結果になるまで改善を続けます。"
+  },
+  {
+   "id": 15,
+   "action": "keep",
+   "text": ""
+  },
+  {
+   "id": 16,
+   "action": "keep",
+   "text": ""
+  },
+  {
+   "id": 17,
+   "action": "translate",
+   "text": "10人中8人"
+  },
+  {
+   "id": 18,
+   "action": "translate",
+   "text": "迷ったら、反復する"
+  },
+  {
+   "id": 19,
+   "action": "translate",
+   "text": "世界の人々が、今後5年間で<b>AIがほとんどの仕事や産業を変革する</b>と考えています。<sup>1</sup>"
+  },
+  {
+   "id": 20,
+   "action": "translate",
+   "text": "プロンプトフレームワークを見直す。"
+  },
+  {
+   "id": 21,
+   "action": "keep",
+   "text": ""
+  },
+  {
+   "id": 22,
+   "action": "translate",
+   "text": "制約を加える。"
+  },
+  {
+   "id": 23,
+   "action": "translate",
+   "text": "プロンプトを小さなプロンプトに分割する。"
+  },
+  {
+   "id": 24,
+   "action": "translate",
+   "text": "の経営幹部が、AIを使いこなせる従業員は<b>より高い報酬を得る</b>べきだと考えています。<sup>2</sup>"
+  },
+  {
+   "id": 25,
+   "action": "translate",
+   "text": "言い回しを調整するか、類似のタスクに切り替える。"
+  },
+  {
+   "id": 26,
+   "action": "keep",
+   "text": ""
+  },
+  {
+   "id": 27,
+   "action": "translate",
+   "text": "の経営幹部が、AIを使いこなせる従業員は<b>より頻繁に昇進する</b>べきだと考えています。<sup>2</sup>"
+  },
+  {
+   "id": 28,
+   "action": "translate",
+   "text": "マルチモーダルプロンプティング"
+  },
+  {
+   "id": 29,
+   "action": "translate",
+   "text": "テキスト、画像、音声など、複数の形式（モダリティ）を1つのプロンプトに組み合わせます。"
+  },
+  {
+   "id": 30,
+   "action": "translate",
+   "text": "画像でプロンプト："
+  },
+  {
+   "id": 31,
+   "action": "translate",
+   "text": "音声でプロンプト："
+  },
+  {
+   "id": 32,
+   "action": "translate",
+   "text": "モダリティを組み合わせる："
+  },
+  {
+   "id": 33,
+   "action": "translate",
+   "text": "より深く理解する："
+  },
+  {
+   "id": 34,
+   "action": "translate",
+   "text": "写真を撮って、それについて質問します。制約を加えて、画像の中で最も重要な部分に焦点を当てます。"
+  },
+  {
+   "id": 35,
+   "action": "translate",
+   "text": "声や音楽を録音して、説明を求めます。音声についての文脈を十分に伝えましょう。"
+  },
+  {
+   "id": 36,
+   "action": "translate",
+   "text": "文章、画像、音声の参考資料を共有して出力を方向づけます。それぞれを含める理由も具体的に伝えます。"
+  },
+  {
+   "id": 37,
+   "action": "translate",
+   "text": "文章のプロンプトに音声や画像を組み合わせて、見ているものや聞いているものへの理解を深めます。"
+  },
+  {
+   "id": 38,
+   "action": "translate",
+   "text": "AIエージェントを設計する"
+  },
+  {
+   "id": 39,
+   "action": "translate",
+   "text": "スキルの練習、プロジェクトでの協働、フィードバックの取得などを手伝うAIエージェントを作成します。"
+  },
+  {
+   "id": 40,
+   "action": "translate",
+   "text": "生成AIツールに担わせたいペルソナを割り当てる。"
+  },
+  {
+   "id": 41,
+   "action": "translate",
+   "text": "会話の文脈とシナリオの詳細を伝える。"
+  },
+  {
+   "id": 42,
+   "action": "translate",
+   "text": "会話の種類や、ツールに対応させたいやり取りの種類を指定する。"
+  },
+  {
+   "id": 43,
+   "action": "translate",
+   "text": "会話を終えるための終了フレーズを決めておく。"
+  },
+  {
+   "id": 44,
+   "action": "translate",
+   "text": "会話の終了後に、要点や改善点を示すようツールに依頼する。"
+  },
+  {
+   "id": 45,
+   "action": "translate",
+   "text": "プロンプトチェーンで複数段階のタスクをこなす"
+  },
+  {
+   "id": 46,
+   "action": "translate",
+   "text": "あるプロンプトの出力を、次のプロンプトの入力の文脈として使います。"
+  },
+  {
+   "id": 47,
+   "action": "translate",
+   "text": "出力に至った過程を生成AIツールに説明させる"
+  },
+  {
+   "id": 48,
+   "action": "translate",
+   "text": "複数の出力を同時に比較する"
+  },
+  {
+   "id": 49,
+   "action": "translate",
+   "text": "<b>Tree-of-Thought</b>プロンプティングを使い、出力を作る過程で検討した複数の選択肢を示すよう生成AIツールに指示します。"
+  },
+  {
+   "id": 50,
+   "action": "translate",
+   "text": "問題の切り分けに困ったら、<b>Chain-of-Thought</b>プロンプティングで生成AIツールに推論の過程を説明させましょう。"
+  },
+  {
+   "id": 51,
+   "action": "translate",
+   "text": "責任あるAIのチェックリスト"
+  },
+  {
+   "id": 52,
+   "action": "translate",
+   "text": "<b>AIを使うことの影響を</b>、自分の状況に照らして検討する。"
+  },
+  {
+   "id": 53,
+   "action": "translate",
+   "text": "生成AIをプロジェクトや顧客対応に使う前に、社内のしかるべき人から<b>AI利用の承認を得る</b>。"
+  },
+  {
+   "id": 54,
+   "action": "translate",
+   "text": "使用する生成AIツールの<b>プライバシーとセキュリティへの影響を検討する</b>。"
+  },
+  {
+   "id": 55,
+   "action": "translate",
+   "text": "仕事に取り入れたり誰かに共有したりする前に、<b>すべての内容を評価する</b>。"
+  },
+  {
+   "id": 56,
+   "action": "translate",
+   "text": "<b>AIの利用を</b>チームメンバーや顧客に<b>開示し</b>、使い方について透明性を保つ。"
+  },
+  {
+   "id": 57,
+   "action": "translate",
+   "text": "出典："
+  },
+  {
+   "id": 58,
+   "action": "translate",
+   "text": "<sup>1</sup>17か国での調査。Google、Ipsos。<a>Our life with AI: The reality of today and the promise of tomorrow</a>。Google and Ipsos、2024年1月。"
+  },
+  {
+   "id": 59,
+   "action": "translate",
+   "text": "<sup>2</sup>EdX。<a>Navigating the Workplace in the Age of AI</a>。EdX、2023年。"
+  }
+ ]
+}

@@ -1,16 +1,25 @@
-"""試作(使い捨て): 原文を消し、仮訳を枠に流し込む。"""
+"""原文を消し、訳文を元の枠に流し込む。
+
+使い方:
+  python fill.py input.pdf ja.json output.pdf [--fonts DIR] [--preview DIR]
+"""
 import sys, re, collections, pymupdf, budoux
 BX = budoux.load_default_japanese_parser()
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from blocks import extract
-import json
+import json, os, math, argparse
 JA = {}
+FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fonts")
 def load_ja(path):
-    JA.update({int(x["id"]): (x["text"] if x["action"] == "translate" else None) for x in json.load(open(path))["blocks"]})
+    """{ページ番号: {id: 訳文 or None(原文を残す)}} を返す。page を省いたブロックは1ページ目。"""
+    out = collections.defaultdict(dict)
+    for x in json.load(open(path, encoding="utf-8"))["blocks"]:
+        out[int(x.get("page", 0))][int(x["id"])] = x["text"] if x["action"] == "translate" else None
+    return out
 
 class _Fonts(dict):
     def __missing__(self, w):
-        self[w] = pymupdf.Font(fontfile=f"{sys.argv[3]}/NotoSansJP-{w}.ttf"); return self[w]
+        self[w] = pymupdf.Font(fontfile=os.path.join(FONT_DIR, f"NotoSansJP-{w}.ttf")); return self[w]
 FONTS = _Fonts()
 def weight(name): return "Bold" if "Bold" in name else "Medium" if "Medium" in name else "Regular"
 NO_START = set("、。，．・：；？！）」』】〕％ー々ゃゅょっャュョッ,.:;!?)%")
@@ -90,11 +99,35 @@ def wrap(cls, st, scale, width_fn):
         lines[-1].append(c); w += full
     return lines
 
-def main():
-    src, outdir = sys.argv[1], sys.argv[2]
-    load_ja(sys.argv[4])
-    doc = pymupdf.open(src); page = doc[0]
+def snap(cls, st, scale, width_fn, first=0):
+    """本文用: 行をまたいだ文節の片側が2文字以下で、送る分が3文字以内なら、文節の頭から次の行へ送る。first行目より前の改行は動かさない。幅を超えたらNone。"""
+    pid = {}; k = 0; pos = 0; ends = []
+    for p in BX.parse("".join(ch for c in cls for ch, _ in c)): pos += len(p); ends.append(pos)
+    pos = 0
+    for c in cls:   # かたまりの先頭文字が属する文節
+        while k < len(ends) - 1 and pos >= ends[k]: k += 1
+        pid[id(c)] = k; pos += len(c)
+    n = lambda xs: sum(1 for c in xs for ch, t in c if t != "sup" and ch not in NO_START and ch != " ")
+    out = [[]]; w = 0
+    for i, c in enumerate(cls):
+        if out[-1] and w + cw(c, st, scale, True) > width_fn(len(out) - 1) + 0.01:
+            cur = out[-1]; k = len(cur)
+            while k > 0 and pid[id(cur[k - 1])] == pid[id(c)]: k -= 1
+            head = cur[k:]; j = i
+            while j < len(cls) and pid[id(cls[j])] == pid[id(c)]: j += 1
+            if len(out) > first and head and k > 0 and n(head) <= 3 and min(n(head), n(cls[i:j])) <= 2:
+                out[-1] = cur[:k]; out.append(list(head))
+            else: out.append([])
+            w = sum(cw(x, st, scale) for x in out[-1])
+        out[-1].append(c); w += cw(c, st, scale)
+    for i, ln in enumerate(out):
+        if sum(cw(c, st, scale, k == len(ln) - 1) for k, c in enumerate(ln)) > width_fn(i) + 0.5: return None
+    return out
+
+def fill_page(page):
+    """1ページ分を流し込む。訳文は JA (id -> 訳文) から読む。"""
     frames, blocks, hidden = extract(page)
+    if not blocks or all(JA.get(b["id"]) is None for b in blocks): return [], 0
     F = {f["id"]: f for f in frames}
     frame_ids = set()
     draws = page.get_drawings()
@@ -133,11 +166,17 @@ def main():
             yb = R.y1 - (0.12 * R.height if fr["kind"] == "circle" else max(6, min(12, padl)))
         yb = max(yb, max(b["rect"].y1 for b in bs))
         bs.sort(key=lambda b: (b["rect"].y0, b["rect"].x0))
+        if fr["kind"] != "page" and len(bs) == 1:
+            bs[0]["vcenter"] = abs((bs[0]["rect"].y0 + bs[0]["rect"].y1) / 2 - (R.y0 + R.y1) / 2) < 3
         used = set()
         for b in bs:
             b["xl"], b["xr"], b["yb"] = R.x0 + padl, R.x1 - padr, yb
             if fr["kind"] == "circle":
                 c = (R.x0 + R.x1) / 2; b["xl"], b["xr"] = c - 0.37 * R.width, c + 0.37 * R.width
+        if fr["kind"] != "page":
+            right = max([b["rect"].x1 for b in bs] + [o.x1 for o in obstacles if R.contains(o)])
+            for b in bs:
+                if b["align"] == "left" and b["size0"] >= 20: b["xr"] = min(b["xr"], right)
         for b in bs:
             if b["id"] in used or b["keep"]: continue
             chain = [b]; used.add(b["id"])
@@ -187,17 +226,32 @@ def main():
                 return max(xr - x0, size * 2)
             cls = clusters(parse(JA[b["id"]]))
             heading = weight(st[""]["font"]) == "Bold" or b["size0"] >= 13
+            ph = None
             if center or heading:
                 ph = phrases(cls)
                 if all(cw(p, st, scale, True) <= width_fn(0) for p in ph): cls = ph
             lines = wrap(cls, st, scale, width_fn)
-            if center and len(lines) > 1:   # 中央揃えは行の長さを均す
+            forced = "\n" in JA[b["id"]]
+            if forced:   # 箇条書き: 訳文の改行位置でそのまま改行する
+                lines = []
+                for seg in JA[b["id"]].split("\n"):
+                    n0 = len(lines)
+                    lines += wrap(clusters(parse(seg)), st, scale, lambda i: width_fn(i + n0))
+            if not forced and not center and cls is not ph and len(lines) > 1:
+                # 行数が増えても、鎖の最後のブロックで枠内に収まるなら採用する
+                for first in range(len(lines)):
+                    cand = snap(cls, st, scale, width_fn, first)
+                    if cand is None: continue
+                    fits = b is chain[-1] and base1 + (len(cand) - 1) * pitch + 0.2 * size <= ylim
+                    if len(cand) <= len(lines) or fits: lines = cand; break
+            if not forced and center and len(lines) > 1:   # 中央揃えは行の長さを均す
                 lo, hi = 0.3, 1.0
                 for _ in range(12):
                     mid = (lo + hi) / 2
                     if len(wrap(cls, st, scale, lambda i: width_fn(i) * mid)) <= len(lines): hi = mid
                     else: lo = mid
                 lines = wrap(cls, st, scale, lambda i: width_fn(i) * hi)
+            if b.get("vcenter"): base1 -= (len(lines) - b["lines"]) * pitch / 2
             height = len(lines) * pitch
             bottom = base1 + (len(lines) - 1) * pitch + 0.2 * size
             if bottom > ylim + 0.01: ok = False
@@ -278,19 +332,42 @@ def main():
                     page.draw_line((x, y + 1.3), (x + adv, y + 1.3), color=pymupdf.sRGB_to_pdf(s["color"]), width=0.4)
                 x += adv; j = k
     for color, w in writers.items(): w.write_text(page, color=pymupdf.sRGB_to_pdf(color))
-    doc.subset_fonts()
-    doc.save(f"{outdir}/filled.pdf", garbage=3, deflate=True)
+    return results, len(underlines)
 
-    print("underlines removed:", len(underlines), " drawings:", len(draws), "->", len(page.get_drawings()))
-    print("id  size  lines  ok  text")
-    for r in sorted(results, key=lambda r: r["b"]["id"]):
-        b = r["b"]; flag = "" if r["ok"] else "  <-- OVERFLOW"
-        if r["scale"] < 1 or not r["ok"] or len(r["lines"]) != b["lines"]:
-            print(f'{b["id"]:>2}  {b["size0"]:.1f}->{b["size0"]*r["scale"]:.1f}  {b["lines"]}->{len(r["lines"])}{flag}')
-    doc = pymupdf.open(f"{outdir}/filled.pdf"); page = doc[0]
-    H = page.rect.height
-    for k in range(3):
-        clip = pymupdf.Rect(0, H*k/3 - (10 if k else 0), page.rect.width, H*(k+1)/3)
-        page.get_pixmap(dpi=144, clip=clip).save(f"{outdir}/filled_{k+1}.png")
+def main():
+    global FONT_DIR
+    ap = argparse.ArgumentParser()
+    ap.add_argument("input"); ap.add_argument("ja"); ap.add_argument("output")
+    ap.add_argument("--fonts"); ap.add_argument("--preview")
+    a = ap.parse_args()
+    if a.fonts: FONT_DIR = a.fonts
+    if not os.path.exists(os.path.join(FONT_DIR, "NotoSansJP-Regular.ttf")):
+        sys.exit(f"フォントがない: {FONT_DIR} (fetch_fonts.sh で取得する)")
+    ja = load_ja(a.ja)
+    doc = pymupdf.open(a.input); report = []
+    for pno, page in enumerate(doc):
+        JA.clear(); JA.update(ja.get(pno, {}))
+        results, n_ul = fill_page(page)
+        for r in sorted(results, key=lambda r: r["b"]["id"]):
+            b = r["b"]; n0, n1 = b["lines"], len(r["lines"])
+            if not r["ok"]: report.append(f'OVERFLOW  page {pno} id {b["id"]}: 下限まで縮めても枠に収まらない。訳文を短くする')
+            elif r["scale"] < 0.8: report.append(f'SHRUNK    page {pno} id {b["id"]}: {b["size0"]:.1f}pt -> {b["size0"]*r["scale"]:.1f}pt。訳文を短くすると読みやすい')
+            elif r["scale"] < 1: report.append(f'info      page {pno} id {b["id"]}: {b["size0"]:.1f}pt -> {b["size0"]*r["scale"]:.1f}pt ({n1}行)')
+    doc.subset_fonts()
+    doc.save(a.output, garbage=3, deflate=True)
+    print("\n".join(report) if report else "すべて元のサイズ・行数で収まった")
+    bad = sum(1 for x in report if not x.startswith("info"))
+    print(f"saved: {a.output}  (要対応 {bad}件)")
+    if a.preview:
+        os.makedirs(a.preview, exist_ok=True)
+        doc = pymupdf.open(a.output)
+        for pno, page in enumerate(doc):
+            H = page.rect.height; n = max(1, math.ceil(H / 800))
+            for k in range(n):
+                clip = pymupdf.Rect(0, H*k/n - (10 if k else 0), page.rect.width, H*(k+1)/n)
+                path = os.path.join(a.preview, f"p{pno+1}_{k+1}.png")
+                page.get_pixmap(dpi=144, clip=clip).save(path); print("preview:", path)
+    sys.exit(1 if any(x.startswith("OVERFLOW") for x in report) else 0)
+
 if __name__ == "__main__":
     main()

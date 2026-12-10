@@ -1,4 +1,6 @@
 fonts/
+work/
+*.skill
 out/
 __pycache__/
 *.pdf

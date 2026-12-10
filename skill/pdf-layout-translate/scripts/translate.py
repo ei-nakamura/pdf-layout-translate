@@ -1,9 +1,9 @@
-"""試作(使い捨て): ブロックを書式タグ付きでClaude APIに渡し、日本語訳のJSONを得る。
+"""翻訳対象のブロックを書式タグ付きで取り出し、訳文JSONを検査する。
 
 使い方:
-  python translate.py input.pdf out/ja.json            # 翻訳する(ANTHROPIC_API_KEYが必要)
-  python translate.py input.pdf --dry-run               # APIを呼ばず、送る内容だけ表示
-  python translate.py input.pdf --check out/ja.json     # 既存の訳文JSONを検証だけする
+  python translate.py input.pdf --dump src.json         # 翻訳対象を書き出す
+  python translate.py input.pdf --check ja.json         # 訳文JSONを検査する
+  python translate.py input.pdf ja.json                 # Claude APIで翻訳する(ANTHROPIC_API_KEYと anthropic パッケージが必要)
 """
 import sys, json, re, pymupdf
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
@@ -36,16 +36,17 @@ SYSTEM = """あなたは、レイアウトを保ったままPDFを英語から�
 - ブロックの一部だけ原文を残したい場合は、action を "translate" にして text の中に英語のまま書く。
 
 # 出力
-すべてのブロックについて id・action・text を返す。"""
+すべてのブロックについて page・id・action・text を返す。"""
 
 SCHEMA = {
     "type": "object",
     "properties": {"blocks": {"type": "array", "items": {
         "type": "object",
         "properties": {"id": {"type": "integer"},
+                       "page": {"type": "integer"},
                        "action": {"type": "string", "enum": ["translate", "keep"]},
                        "text": {"type": "string"}},
-        "required": ["id", "action", "text"], "additionalProperties": False}}},
+        "required": ["page", "id", "action", "text"], "additionalProperties": False}}},
     "required": ["blocks"], "additionalProperties": False,
 }
 
@@ -95,20 +96,28 @@ def payload(page):
         it = {"id": b["id"], "frame": b["frame"], "size_pt": round(b["st"][""]["size"], 1), "text": text}
         if fr["kind"] != "page":
             it["siblings"] = f'{fr["kind"]}-{round(fr["rect"].width)}x{round(fr["rect"].height)}'
+        # 訳文の長さの目安: 元の文字サイズで1行に入る全角文字数と、原文の行数
+        R = fr["rect"]; x0 = b["bbox"][0]; size = b["st"][""]["size"]
+        if fr["kind"] == "circle": w = 0.74 * R.width
+        elif fr["kind"] == "page": w = R.width - 2 * min(x0, 40) if b["align"] == "center" else R.width - 2 * x0
+        else: w = R.width - 2 * max(6, min(40, x0 - R.x0)) if b["align"] == "center" else R.x1 - x0 - max(6, min(40, x0 - R.x0))
+        it["chars_per_line"] = max(1, int(w / size)); it["orig_lines"] = b["lines"]
         if is_list(b): it["lines"] = lines; it["text"] = "\n".join(lines)
         items.append(it)
     return items, blocks
 
 def validate(items, result):
     """訳文のタグと網羅性を検査し、問題の一覧を返す。"""
-    src = {it["id"]: it for it in items}; errs = []
-    got = {x["id"]: x for x in result["blocks"]}
+    key = lambda x: (int(x.get("page", 0)), int(x["id"]))
+    src = {key(it): it for it in items}; errs = []
+    got = {key(x): x for x in result["blocks"]}
     for i in src:
         if i not in got: errs.append((i, "訳文がない"))
     for i, x in got.items():
         if i not in src: errs.append((i, "存在しないid")); continue
+        if x.get("action") not in ("translate", "keep"): errs.append((i, "action は translate か keep")); continue
         if x["action"] == "keep": continue
-        t = x["text"]
+        t = x.get("text", "")
         if not t.strip(): errs.append((i, "訳文が空")); continue
         stack = []
         for m in re.finditer(r"<(/?)([a-z]+)>", t):
@@ -131,7 +140,7 @@ def call(items, fix=None):
     import anthropic
     client = anthropic.Anthropic()
     user = "次のブロックを翻訳してください。\n\n" + json.dumps(items, ensure_ascii=False, indent=1)
-    if fix: user += "\n\n前回の出力には次の問題がありました。直した全ブロックを返してください。\n" + "\n".join(f"- id {i}: {m}" for i, m in fix)
+    if fix: user += "\n\n前回の出力には次の問題がありました。直した全ブロックを返してください。\n" + "\n".join(f"- page {p} id {i}: {m}" for (p, i), m in fix)
     # 安全フィルタで断られた場合に備え、サーバー側フォールバックを有効にしている
     with client.beta.messages.stream(
         model=MODEL, max_tokens=64000,
@@ -148,21 +157,31 @@ def call(items, fix=None):
     print(f"model={msg.model} input={u.input_tokens} output={u.output_tokens}", file=sys.stderr)
     return json.loads(next(b.text for b in msg.content if b.type == "text"))
 
+def all_items(path):
+    doc = pymupdf.open(path); items = []
+    for pno, page in enumerate(doc):
+        its, _ = payload(page)
+        items += [dict(page=pno, **it) for it in its]
+    return items, doc
+
 def main():
     args = sys.argv[1:]
-    page = pymupdf.open(args[0])[0]
-    items, _ = payload(page)
-    if "--dry-run" in args:
-        print(SYSTEM); print("-----"); print(json.dumps(items, ensure_ascii=False, indent=1)); return
+    items, doc = all_items(args[0])
+    if not items:
+        sys.exit("文字が取り出せない。スキャン(画像)PDFには未対応")
+    if "--dump" in args:
+        out = args[args.index("--dump") + 1]
+        json.dump({"blocks": items}, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print(f"{len(doc)}ページ {len(items)}ブロック -> {out}"); return
     if "--check" in args:
-        errs = validate(items, json.load(open(args[args.index("--check") + 1])))
+        errs = validate(items, json.load(open(args[args.index("--check") + 1], encoding="utf-8")))
     else:
         result = call(items); errs = validate(items, result)
         if errs:
             print("再試行:", errs, file=sys.stderr)
             result = call(items, errs); errs = validate(items, result)
-        json.dump(result, open(args[1], "w"), ensure_ascii=False, indent=1)
-    for i, m in errs: print(f"NG id {i}: {m}")
+        json.dump(result, open(args[1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    for (p, i), m in errs: print(f"NG page {p} id {i}: {m}")
     print("検証OK" if not errs else f"検証NG {len(errs)}件")
     sys.exit(1 if errs else 0)
 

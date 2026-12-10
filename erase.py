@@ -1,6 +1,6 @@
 """試作(使い捨て): 原文の文字だけを消す。図形・画像・リンクは残す。"""
 import sys, json, pymupdf
-sys.path.insert(0, __file__.rsplit("/", 1)[0])
+sys.path.insert(0, __file__.rsplit("/", 1)[0] + "/skill/pdf-layout-translate/scripts")
 from blocks import extract
 
 def erase(page, blocks, hidden):

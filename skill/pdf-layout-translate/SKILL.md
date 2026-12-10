@@ -17,7 +17,7 @@ PDFの文字を枠（カード、円、帯など）ごとに取り出し、あ�
 
 ## 手順
 
-`SKILL_DIR` はこのSKILL.mdがあるフォルダ。`python` がなければ `python3` と `python3 -m pip` を使う。作業用のファイル（`src.json`、`ja.json`、プレビュー画像）は入力PDFと別の作業フォルダに置く。
+`SKILL_DIR` はこのSKILL.mdがあるフォルダ。コマンドは `python` を使う。`python` が無い環境に限り `python3` と `python3 -m pip` に読み替える（Windows の `python3` は中身のないストア誘導用のことがあるので、先に `python --version` で確かめる）。作業用のファイル（`src.json`、`ja.json`、プレビュー画像）は入力PDFと別の作業フォルダに置く。
 
 ### 1. 準備（初回のみ）
 
@@ -26,7 +26,7 @@ pip install -r SKILL_DIR/scripts/requirements.txt
 sh SKILL_DIR/scripts/fetch_fonts.sh
 ```
 
-`fetch_fonts.sh` は Noto Sans JP を `SKILL_DIR/fonts` に取得する（取得済みなら何もしない）。ネットワークの制限で取得できない場合は、ユーザーに `NotoSansJP-Regular.ttf`・`-Medium.ttf`・`-Bold.ttf` の3つを用意してもらい、手順4で `--fonts そのフォルダ` を指定する。別のフォントで代用しない（太さの対応が崩れる）。
+`fetch_fonts.sh` は Noto Sans JP を `SKILL_DIR/fonts` に取得する（取得済みなら何もしない）。使える python は自分で探し、3つのTTFが揃ったときだけ `fonts ok` と出す。`ERROR` が出たら取得できていないので、先へ進まない。ネットワークの制限で取得できない場合は、ユーザーに `NotoSansJP-Regular.ttf`・`-Medium.ttf`・`-Bold.ttf` の3つを用意してもらい、手順4で `--fonts そのフォルダ` を指定する。別のフォントで代用しない（太さの対応が崩れる）。
 
 ### 2. 翻訳対象を取り出す
 

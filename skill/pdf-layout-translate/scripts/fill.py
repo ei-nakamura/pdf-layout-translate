@@ -184,6 +184,8 @@ def fill_page(page):
                 last = chain[-1]; nxt = None
                 for q in bs:
                     if q["id"] in used or q["rect"].y0 <= last["rect"].y0: continue
+                    # ブロックの範囲内に残る行頭記号（► など）は、下にあるブロックとして扱わない
+                    if q["keep"] and last["rect"].contains(q["rect"]): continue
                     if min(q["rect"].x1, last["rect"].x1) - max(q["rect"].x0, last["rect"].x0) <= 0: continue
                     nxt = q; break
                 if nxt is None: break

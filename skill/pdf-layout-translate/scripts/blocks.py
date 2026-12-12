@@ -22,6 +22,17 @@ def extract(page):
                 best = f
         return best["id"]
 
+    # 隠し文字の判定用: 大きさを問わない塗り図形（枠にならない細い帯の上の白文字を消さないため）
+    fills = [(g["rect"], g["fill"]) for g in page.get_drawings()
+             if "f" in g["type"] and g.get("fill") is not None]
+    def fill_under(rect):
+        c = pymupdf.Point((rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2)
+        best = None
+        for fr, fc in fills:
+            if fr.contains(c) and (best is None or fr.get_area() < best[0].get_area()):
+                best = (fr, fc)
+        return best[1] if best else None
+
     spans = []; hidden = []
     for b in page.get_text("dict")["blocks"]:
         if b["type"] != 0: continue
@@ -29,7 +40,7 @@ def extract(page):
             for s in l["spans"]:
                 if not s["text"].strip(): continue
                 r = pymupdf.Rect(s["bbox"])
-                fill = frames[frame_of(r)].get("fill")
+                fill = fill_under(r)
                 if fill and tuple(round(v * 255) for v in fill) == pymupdf.sRGB_to_rgb(s["color"]):
                     hidden.append({"text": s["text"], "bbox": [round(v, 1) for v in r]}); continue
                 spans.append({"text": s["text"], "rect": r, "size": s["size"], "font": s["font"],
